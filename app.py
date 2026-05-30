@@ -58,10 +58,24 @@ Answer:
 
     if response.status_code == 200:
         try:
-            result = response.json()["choices"][0]["message"]["content"]
-            return result.split("\n")[0].strip()
-        except:
+            result = response.json()["choices"][0]["message"]["content"].strip()
+
+            labels = [
+                "Healthy",
+                "Diabetes Risk",
+                "Heart Disease Risk",
+                "Anemia Risk"
+            ]
+
+            for label in labels:
+                if label.lower() in result.lower():
+                    return label
+
+            return result
+
+        except Exception:
             return "AI Error"
+
     else:
         return f"API Error: {response.text}"
 
@@ -122,7 +136,7 @@ if menu == "Add Patient":
             add_patient((name, str(dob), email, glucose, hb, cholesterol, remarks))
 
             st.success("Patient Added Successfully!")
-            st.info(remarks)
+            st.info(f"Prediction: {remarks}")
 
 
 # ---------------- READ ----------------
@@ -133,7 +147,9 @@ elif menu == "View Patients":
     data = get_patients()
 
     df = pd.DataFrame(data, columns=[
-        "ID", "Full Name", "DOB", "Email", "Glucose", "Haemoglobin", "Cholesterol", "Remarks"
+        "ID", "Full Name", "DOB", "Email",
+        "Glucose", "Haemoglobin",
+        "Cholesterol", "Remarks"
     ])
 
     st.dataframe(df, use_container_width=True)
@@ -164,7 +180,10 @@ elif menu == "Update Patient":
 
         remarks = call_ai_api(glucose, hb, cholesterol)
 
-        update_patient(pid, (name, str(dob), email, glucose, hb, cholesterol, remarks))
+        update_patient(
+            pid,
+            (name, str(dob), email, glucose, hb, cholesterol, remarks)
+        )
 
         st.success("Patient Updated Successfully!")
 
@@ -179,4 +198,5 @@ elif menu == "Delete Patient":
     if st.button("Delete"):
 
         delete_patient(pid)
+
         st.success("Patient Deleted Successfully!")
